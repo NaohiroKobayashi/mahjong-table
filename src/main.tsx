@@ -23,6 +23,7 @@ import { defaults, seats, type View } from "./shared";
 import { connect, enable, home, recover, send, useRoom, wake } from "./client";
 import { Art } from "./Tiles";
 import { Game } from "./Game";
+import "@fontsource-variable/noto-sans-jp";
 import "./style.css";
 const query = new URLSearchParams(location.search);
 const room = query.get("room") || "";
@@ -104,19 +105,7 @@ function Home() {
   }
   return (
     <main className="home">
-      <section className="hero">
-        <Art />
-        <h1>
-          いつもの仲間と、
-          <br />
-          ひとつの卓を。
-        </h1>
-        <p>
-          手牌はそれぞれのスマホに。
-          <br />
-          河はテーブルの真ん中に。
-        </p>
-      </section>
+      <Art />
       <section className="paper">
         <div className="tabs">
           {["卓を作る", "卓に参加"].map((text, i) => (
@@ -362,7 +351,7 @@ function App() {
     <div className={"app " + (v?.board ? "playing" : "")}>
       {!v?.board && (
         <header>
-          <div className="brand">
+          <h1 className="brand">
             <span className="mark">
               <i />
               <i />
@@ -370,7 +359,7 @@ function App() {
               <i />
             </span>
             囲み卓
-          </div>
+          </h1>
           <div className="flex gap-2">
             <button
               aria-label="効果音"
@@ -394,7 +383,6 @@ function App() {
         </header>
       )}
       {!v ? <Home /> : v.board ? <Game v={v} /> : <Lobby v={v} />}
-      {!v && <footer>囲み卓　・　四人リーチ麻雀</footer>}
       {help && (
         <div className="shade" onClick={() => setHelp(false)}>
           <section className="paper guide">

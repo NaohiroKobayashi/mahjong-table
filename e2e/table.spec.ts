@@ -9,6 +9,25 @@ test("four mobile hands connect to one public board and survive a reload", async
   watch(page);
   await page.setViewportSize({ width: 1150, height: 780 });
   await page.goto("/");
+  await expect(page).toHaveTitle("囲み卓");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("囲み卓");
+  await expect(page.getByText("中央卓を作る")).toBeVisible();
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return (
+      Array.from(document.querySelectorAll("h1, button, svg text")).every(
+        (element) =>
+          getComputedStyle(element).fontFamily.startsWith(
+            '"Noto Sans JP Variable"',
+          ),
+      ) &&
+      Array.from(document.fonts).some(
+        (font) =>
+          font.family.includes("Noto Sans JP") && font.status === "loaded",
+      )
+    );
+  });
+  expect(fonts).toBe(true);
   await page.screenshot({ path: "test-results/home.png" });
   await page.getByText("鳴きの待ち時間").click();
   await page.getByLabel("共通の待機を短く").click();

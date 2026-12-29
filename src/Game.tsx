@@ -105,8 +105,10 @@ function Hand({ v }: { v: View }) {
     <div className="hand" data-testid="hand">
       <div className="handtop">
         <span>
-          <strong>{winds[self.wind]}</strong> {v.names[v.me]}　
-          {self.score.toLocaleString()} 点
+          <strong>{winds[self.wind]}</strong> {v.names[v.me]}
+          <span className="ml-3 whitespace-nowrap">
+            {self.score.toLocaleString()} 点
+          </span>
         </span>
         <span>
           {b.round} ・ {b.repeats} 本場
@@ -198,9 +200,7 @@ function Hand({ v }: { v: View }) {
         ))}
       </div>
       <div className="hint">
-        {myTurn
-          ? "牌を2回タップ、または上にスワイプして打牌"
-          : "河は中央の画面で確認できます"}
+        {myTurn && "牌を2回タップ、または上にスワイプして打牌"}
       </div>
     </div>
   );

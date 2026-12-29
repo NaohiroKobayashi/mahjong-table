@@ -73,7 +73,6 @@ export function Tile({ p, cls = "" }: { p: string; cls?: string }) {
         aria-hidden="true"
         fill={ink}
         textAnchor="middle"
-        fontFamily="Yu Mincho, Hiragino Mincho ProN, Noto Serif CJK JP, serif"
         fontWeight="900"
       >
         {s === "z" &&

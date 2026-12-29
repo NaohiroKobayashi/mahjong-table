@@ -1,5 +1,7 @@
 # 囲み卓
 
+[囲み卓を開く](https://mahjong-table.kobanaohiro.workers.dev/)
+
 同じテーブルにいる4人で遊ぶ、ブラウザ版のリーチ麻雀です。中央の端末に4方向の河と点数を表示し、自分のスマホで手牌を操作します。インターネット接続が必要です。
 
 ![卓の作成と参加](docs/home.png)
@@ -60,7 +62,7 @@ Cloudflareへの配信には `pnpm exec wrangler login` と `pnpm deploy` を使
 
 ## 構成
 
-- React、Vite、Tailwind CSS、Zustand。牌はSVGで描画します。
+- React、Vite、Tailwind CSS、Zustand。牌はSVGで描画します。画面と牌の文字には、アプリに同梱した Noto Sans JP を使用します。[フォントライセンス](public/NotoSansJP-OFL.txt)
 - Workersで同一オリジンのAPIと静的ファイルを配信し、卓ごとにSQLite対応のDurable Objectを割り当てます。WebSocket接続は休止に対応し、タイマーにはAlarmを使います。
 - サーバーで手番、操作の世代番号、席ごとの回答、合法手を確認します。公開情報と各席の非公開情報を分け、配牌や未取得の山を中央画面に送信しません。
 - 麻雀エンジンは [@kobalab/majiang-core](https://github.com/kobalab/majiang-core)（MIT）です。状態の保存に内部表現を使うため1.4.1に固定しています。更新時は保存形式の互換性を確認してください。
