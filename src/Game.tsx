@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Menu, X, Volume2, VolumeX } from "lucide-react";
+import { Menu, X, Volume2, VolumeX, Timer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { send, useRoom, play, home } from "./client";
 import { winds, tiles, type View } from "./shared";
@@ -7,12 +7,13 @@ import { Tile, Meld, Row, label } from "./Tiles";
 
 function Desk({ v }: { v: View }) {
   const b = v.board!;
+  const activeSeat = b.last || v.paused ? -1 : b.turn;
   return (
     <div className="desk" data-testid="desk">
       {b.players.map((p) => (
         <div
           key={p.id}
-          className={"edge " + (p.id === b.turn ? "on" : "")}
+          className={"edge " + (p.id === activeSeat ? "on" : "")}
           style={{ transform: "rotate(" + -90 * p.id + "deg)" }}
         >
           <div className="river" data-testid={"river-" + p.id}>
@@ -27,10 +28,14 @@ function Desk({ v }: { v: View }) {
               );
             })}
           </div>
-          <div className="score">
+          <div
+            className="score"
+            aria-current={p.id === activeSeat ? "step" : undefined}
+          >
             <b>{winds[p.wind]}</b>
             <span>{v.names[p.id]}</span>
             <strong>{p.score.toLocaleString()}</strong>
+            {p.id === activeSeat && <small>手番</small>}
             {p.riichi && <em>リーチ</em>}
           </div>
           <div className="calls">
@@ -41,6 +46,14 @@ function Desk({ v }: { v: View }) {
         </div>
       ))}
       <div className="hub">
+        {activeSeat >= 0 && (
+          <div
+            className="turn-pointer"
+            aria-hidden
+            data-seat={activeSeat}
+            style={{ transform: "rotate(" + -90 * activeSeat + "deg)" }}
+          />
+        )}
         <strong>{b.round}</strong>
         <span>残り {b.left} 枚</span>
         <div className="flex">
@@ -55,16 +68,42 @@ function Desk({ v }: { v: View }) {
     </div>
   );
 }
-function Countdown({ v }: { v: View }) {
-  const [remaining, set] = useState(0);
+function CallPrompt({ v }: { v: View }) {
+  const board = v.board!;
+  const canRon = v.mine!.actions.some((a) => a.code === "ron");
+  const duration = v.settings.maxMs;
+  const initial = Math.min(duration, Math.max(0, v.end! - v.now));
+  const [remaining, set] = useState(initial);
   useEffect(() => {
-    const end = performance.now() + (v.end || 0) - v.now;
-    const run = () => set(Math.max(0, (end - performance.now()) / 1000));
-    run();
-    const id = setInterval(run, 80);
+    const end = performance.now() + initial;
+    set(initial);
+    const id = setInterval(() => {
+      const left = Math.max(0, end - performance.now());
+      set(left);
+      if (!left) clearInterval(id);
+    }, 50);
     return () => clearInterval(id);
-  }, [v]);
-  return <b>{remaining.toFixed(1)} 秒</b>;
+  }, [initial]);
+  return (
+    <div className="call-prompt" data-urgent={remaining <= 1000}>
+      <Tile p={board.last} />
+      <div className="call-info" role="status">
+        <strong>{canRon ? "ロンできます" : "鳴けます"}</strong>
+        <span>
+          {winds[board.players[board.turn].wind]}家　{v.names[board.turn]}
+          {"　"}
+          {label(board.last)}
+        </span>
+      </div>
+      <div className="call-time" role="timer">
+        <Timer aria-hidden size={20} />
+        <b>{(Math.ceil(remaining / 100) / 10).toFixed(1)}</b>秒
+      </div>
+      <div className="call-track" aria-hidden>
+        <div style={{ transform: "scaleX(" + remaining / duration + ")" }} />
+      </div>
+    </div>
+  );
 }
 function Hand({ v }: { v: View }) {
   const b = v.board!,
@@ -84,6 +123,9 @@ function Hand({ v }: { v: View }) {
     (a) => !a.code.startsWith("cut:") && !a.code.startsWith("riichi:"),
   );
   const myTurn = m.actions.some((a) => a.code.startsWith("cut:"));
+  // Only the recipient's private action list can trigger a call prompt.
+  const choosing =
+    !v.paused && !!v.end && options.some((a) => a.code === "pass");
   const auto = myTurn && self.riichi && !options.length;
   useEffect(() => {
     if (!auto || v.paused) return;
@@ -96,13 +138,11 @@ function Hand({ v }: { v: View }) {
       ? "リーチする牌を選択"
       : myTurn
         ? "あなたの番"
-        : options.length
-          ? "鳴き・和了の選択"
-          : b.last
-            ? "打牌確認中"
-            : v.names[b.turn] + " の番";
+        : b.last
+          ? "打牌確認中"
+          : v.names[b.turn] + " の番";
   return (
-    <div className="hand" data-testid="hand">
+    <div className={choosing ? "hand choosing" : "hand"} data-testid="hand">
       <div className="handtop">
         <span>
           <strong>{winds[self.wind]}</strong> {v.names[v.me]}
@@ -121,20 +161,23 @@ function Hand({ v }: { v: View }) {
         </button>
       </div>
       <div className="hstatus">
-        <div>
-          <b className={myTurn || options.length ? "highlight" : ""}>
-            {message}
-          </b>
-          <div className="flex items-center justify-center gap-2">
-            {!!b.last && (
-              <>
-                <span>{v.names[b.turn]}</span>
-                <Tile p={b.last} />
-              </>
-            )}
-            {!!options.length && !!v.end && <Countdown v={v} />}
+        {choosing ? (
+          <CallPrompt v={v} />
+        ) : (
+          <div>
+            <b className={myTurn || options.length ? "highlight" : ""}>
+              {message}
+            </b>
+            <div className="flex items-center justify-center gap-2">
+              {!!b.last && (
+                <>
+                  <span>{v.names[b.turn]}</span>
+                  <Tile p={b.last} />
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <div className="assist">
           {m.shanten < 0
             ? "和了形"
@@ -167,7 +210,10 @@ function Hand({ v }: { v: View }) {
         {options.map((a) => (
           <button
             key={a.code}
-            className={a.code === "pass" ? "pass" : ""}
+            className={
+              a.code === "pass" ? "pass" : a.code === "ron" ? "ron" : ""
+            }
+            disabled={v.paused}
             onClick={() => play(a.code)}
           >
             {a.label}
@@ -195,6 +241,11 @@ function Hand({ v }: { v: View }) {
             }}
             onClick={() => (pick === i ? play(cut(i)) : select(i))}
           >
+            {i === hand.length - 1 && m.draw && (
+              <span className="draw-label" aria-hidden>
+                ツモ
+              </span>
+            )}
             <Tile p={p} />
           </button>
         ))}
