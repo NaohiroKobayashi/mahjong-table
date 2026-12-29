@@ -1,1 +1,1 @@
-declare module '@kobalab/majiang-core'
+declare module "@kobalab/majiang-core";
