@@ -44,7 +44,9 @@ test("four mobile hands connect to one public board and survive a reload", async
       await p.getByPlaceholder("ニックネーム").fill("参加者" + (i + 1));
       await p.getByRole("button", { name: s, exact: true }).click();
       await p.getByText("着席する").click();
-      await expect(p.getByText("中央卓での開始を待っています")).toBeVisible();
+      await expect(p.getByText("中央卓での開始を待っています")).toBeVisible({
+        timeout: 12000,
+      });
       return p;
     }),
   );
@@ -119,4 +121,21 @@ test("four mobile hands connect to one public board and survive a reload", async
   await replacement.close();
   expect(issues).toEqual([]);
   await Promise.all(phones.map((p) => p.close()));
+});
+
+test("retry temporary connection failures but stop on an invalid table", async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.routeWebSocket("**/api/room/12345678", (socket) => {
+    socket.onMessage(() => {
+      attempts++;
+      void socket.close({ code: attempts === 3 ? 4004 : 4010 });
+    });
+  });
+  await page.goto("/?room=12345678");
+  await page.getByPlaceholder("ニックネーム").fill("テスト");
+  await page.getByText("着席する").click();
+  await expect(page.getByText(/卓が見つかりません/)).toBeVisible();
+  expect(attempts).toBe(3);
 });

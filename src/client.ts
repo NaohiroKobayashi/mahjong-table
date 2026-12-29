@@ -44,7 +44,7 @@ export function play(code: string) {
   send({ type: "play", code, seq });
 }
 export type Session = { code: string; key: string; seat: number; name: string };
-export function connect(join: Session) {
+export function connect(join: Session, attempt = 0) {
   current?.close();
   update({ busy: true, error: "" });
   const ws = new WebSocket(
@@ -94,11 +94,19 @@ export function connect(join: Session) {
       });
       return;
     }
-    if (active || useRoom.getState().view)
-      setTimeout(() => {
-        if (current === ws) connect(join);
-      }, 1400);
-    else update({ error: "接続に失敗しました。通信を確認してください。" });
+    // Reuse the same seat key if the first acknowledgement was lost.
+    const resuming = active || !!useRoom.getState().view;
+    if (!resuming && attempt >= 2) {
+      update({ error: "接続に失敗しました。通信を確認してください。" });
+      return;
+    }
+    update({ busy: true });
+    setTimeout(
+      () => {
+        if (current === ws) connect(join, resuming ? 0 : attempt + 1);
+      },
+      resuming ? 1400 : 400 * 2 ** attempt + Math.random() * 200,
+    );
   };
 }
 export function home() {
