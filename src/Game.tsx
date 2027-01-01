@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { Menu, X, Volume2, VolumeX, Timer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { send, useRoom, play, home } from "./client";
@@ -16,7 +16,15 @@ function Desk({ v }: { v: View }) {
           className={"edge " + (p.id === activeSeat ? "on" : "")}
           style={{ transform: "rotate(" + -90 * p.id + "deg)" }}
         >
-          <div className="river" data-testid={"river-" + p.id}>
+          <div
+            className="river"
+            data-testid={"river-" + p.id}
+            style={
+              {
+                "--rows": Math.max(3, Math.ceil(p.river.length / 6)),
+              } as CSSProperties
+            }
+          >
             {p.river.map((tile, i) => {
               const isLast =
                 p.id === b.turn && b.last && i === p.river.length - 1;

@@ -680,6 +680,58 @@ h2 {
   flex-wrap: wrap-reverse;
   gap: 1cqw;
 }
+/* Keep the square coordinate system for seat rotations. Extend the two
+   side seats into the additional horizontal space on landscape displays. */
+@media (orientation: landscape) and (min-height: 480px) {
+  .desk {
+    --wing: min(28dvh, calc((99vw - 99dvh) / 2));
+    --river-size: min(6.45cqw, 4.9vw);
+    box-shadow: none;
+  }
+  .desk::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--wing));
+    border: 1px solid #feebad33;
+    border-radius: 4cqw;
+  }
+  .edge:nth-child(even) {
+    --offset: var(--wing);
+  }
+  .edge .river {
+    /* Leave room for a sideways riichi tile. Only a fourth row or
+       later reduces the size, independently for each player. */
+    --tile: calc(var(--river-size) * 3 / var(--rows));
+    width: calc(6.4 * var(--tile) + 1.5cqw);
+    left: calc(50% - 3.2 * var(--tile) - 0.75cqw);
+    top: 63.7%;
+    gap: 0.46cqw 0.28cqw;
+  }
+  .edge:nth-child(even) .river {
+    top: calc(52.4% + 3.2 * var(--river-size));
+  }
+  .edge .score {
+    bottom: calc(1.5cqw - var(--offset, 0px));
+    left: 29%;
+    width: 42%;
+  }
+  .score em {
+    position: static;
+    flex: none;
+    border-radius: 0.5cqw;
+  }
+  .edge .calls {
+    --tile: 3cqw;
+    bottom: calc(2cqw - var(--offset, 0px));
+    right: calc(1.5cqw - var(--wing));
+    width: 27.2cqw;
+    gap: 2.5cqw 0.8cqw;
+  }
+  .edge:nth-child(even) .calls {
+    right: max(1.5cqw, 60px);
+    width: calc(28.7cqw - max(1.5cqw, 60px));
+  }
+}
 .hand {
   width: 100%;
   min-height: 95dvh;
